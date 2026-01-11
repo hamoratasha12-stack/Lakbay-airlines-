@@ -1,0 +1,741 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Lakbay Airlines Booking</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    background: #f4f6f8;
+}
+header {
+    background: #003a8f;
+    color: white;
+    padding: 15px;
+    text-align: center;
+    font-size: 20px;
+}
+.container {
+    max-width: 900px;
+    margin: 20px auto;
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+}
+.step {
+    display: none;
+}
+.step.active {
+    display: block;
+}
+h2 {
+    color: #003a8f;
+}
+label {
+    display: block;
+    margin-top: 10px;
+}
+input, select {
+    width: 100%;
+    padding: 8px;
+    margin-top: 5px;
+    box-sizing: border-box;
+}
+.flight-card {
+    border: 1px solid #ddd;
+    padding: 15px;
+    margin-top: 10px;
+    cursor: pointer;
+    border-radius: 6px;
+}
+.flight-card:hover {
+    background: #f0f7ff;
+}
+button {
+    background: #003a8f;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    margin-top: 15px;
+    cursor: pointer;
+    border-radius: 5px;
+}
+button.secondary {
+    background: gray;
+}
+.summary {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 6px;
+    margin-top: 15px;
+}
+.field {
+    background: #fff;
+    padding: 15px;
+    border-radius: 10px;
+    border: 1px solid #d6deea;
+    cursor: pointer;
+    margin-top: 10px;
+}
+.field-label {
+    color: #0b5ed7;
+    font-size: 14px;
+}
+.field-value {
+    font-size: 18px;
+    margin-top: 5px;
+}
+.error {
+    color: red;
+    font-size: 13px;
+    margin-top: 5px;
+}
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.4);
+    display: none;
+    justify-content: center;
+    align-items: flex-end;
+    z-index: 999;
+}
+.modal-content {
+    background: #fff;
+    width: 100%;
+    max-width: 420px;
+    border-radius: 20px 20px 0 0;
+    padding: 20px;
+}
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.modal-header h3 {
+    margin: 0;
+    color: #0b2e6b;
+}
+.close {
+    font-size: 22px;
+    cursor: pointer;
+}
+.row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 0;
+    border-bottom: 1px solid #e0e6f0;
+}
+.counter {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.counter button {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid #0b5ed7;
+    background: white;
+    color: #0b5ed7;
+    font-size: 22px;
+    line-height: 0;
+}
+.count {
+    font-size: 18px;
+    min-width: 20px;
+    text-align: center;
+}
+.done {
+    background: #0b5ed7;
+    color: white;
+    border: none;
+    width: 100%;
+    padding: 14px;
+    border-radius: 8px;
+    font-size: 16px;
+    margin-top: 15px;
+}
+#cardDetails, #ewalletDetails, #otherDetails {
+    margin-top: 15px;
+    display: none;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    Lakbay Airlines – Online Booking
+</header>
+
+<div class="container">
+
+    <!-- STEP 1: SEARCH -->
+    <div class="step active" id="step1">
+        <h2>Search Flights</h2>
+
+        <label>From</label>
+        <select id="from" onchange="resetSelection()">
+            <option>Manila (MNL)</option>
+        </select>
+
+        <label>To</label>
+        <select id="to" onchange="resetSelection()">
+            <option>Caticlan (MPH)</option>
+            <option>Puerto Princesa Palawan (PPS)</option>
+            <option>Cebu (CEB)</option>
+            <option>Seoul, South Korea (ICN)</option>
+            <option>Narita, Japan (NRT)</option>
+            <option>Bangkok, Thailand (DMK)</option>
+        </select>
+
+        <label>Departure Date</label>
+        <input type="date" id="depDate" />
+        
+        <label for="return">Return Date (Optional):</label>
+        <input type="date" id="retDate" />
+
+        <!-- CLICKABLE FIELD -->
+        <div class="field" onclick="openModal()">
+            <div class="field-label">Pax and Cabin</div>
+            <div class="field-value" id="CabinText">1 pax, Economy</div>
+            <div class="error" id="errorMsg"></div>
+        </div>
+
+        <button onclick="nextStep(2)">Search Flights</button>
+    </div>
+
+    <!-- STEP 2: FLIGHT SELECTION -->
+    <div class="step" id="step2">
+        <h2>Select Flight</h2>
+
+        <div id="flightOptions"></div>
+
+        <button class="secondary" onclick="prevStep(1)">Back</button>
+    </div>
+
+    <!-- STEP 3: PASSENGER DETAILS -->
+    <div class="step" id="step3">
+        <h2>Passenger Details</h2>
+
+        <label>Title</label>
+        <select id="title">
+            <option>Mr.</option>
+            <option>Ms.</option>
+            <option>Mrs.</option>
+        </select>
+
+        <label>First Name</label>
+        <input type="text" id="fname" />
+
+        <label>Last Name</label>
+        <input type="text" id="lname" />
+
+        <label>Date of Birth</label>
+        <input type="date" id="dob" />
+
+        <button onclick="nextStep(4)">Continue</button>
+        <button class="secondary" onclick="prevStep(2)">Back</button>
+    </div>
+
+    <!-- STEP 4 ADDONS -->
+<div class="step" id="step4">
+<h2>Add-ons</h2>
+
+<label>
+<input type="checkbox" id="addon-baggage" onchange="addOn(this,1299)"> Extra Baggage (+₱1,299)
+</label><br>
+
+<label>
+<input type="checkbox" id="addon-meal" onchange="addOn(this,300)"> Meal (+₱300)
+</label><br>
+
+<label>
+<input type="checkbox" id="addon-seat" onchange="seatAddon(this)"> Seat Selection (+₱200)<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Seat Selection</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f8;
+}
+
+.seat-container {
+    width: 380px;
+    margin: auto;
+    background: #fff;
+    padding: 20px;
+    border-radius: 10px;
+}
+
+h3 {
+    text-align: center;
+    color: #003A8F;
+}
+
+.legend {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 15px;
+}
+
+.legend div {
+    display: flex;
+    align-items: center;
+    font-size: 12px;
+}
+
+.box {
+    width: 15px;
+    height: 15px;
+    margin-right: 5px;
+    border-radius: 3px;
+}
+
+.available { background: #e0e0e0; }
+.selected { background: #003A8F; }
+.occupied { background: #999; }
+
+.seats {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    justify-items: center;
+}
+
+.seat {
+    width: 40px;
+    height: 40px;
+    border-radius: 5px;
+    background: #e0e0e0;
+    text-align: center;
+    line-height: 40px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.seat.selected {
+    background: #003A8F;
+    color: white;
+}
+
+.seat.occupied {
+    background: #999;
+    cursor: not-allowed;
+}
+
+.info {
+    margin-top: 15px;
+    text-align: center;
+}
+</style>
+</head>
+<body>
+
+<div class="seat-container">
+    <h3>Select Your Seat</h3>
+
+    <div class="legend">
+        <div><span class="box available"></span>Available</div>
+        <div><span class="box selected"></span>Selected</div>
+        <div><span class="box occupied"></span>Occupied</div>
+    </div>
+
+    <div class="seats">
+        <!-- Row 1 -->
+        <div class="seat">1A</div>
+        <div class="seat occupied">1B</div>
+        <div class="seat">1C</div>
+        <div></div>
+        <div class="seat">1D</div>
+        <div class="seat">1F</div>
+
+        <!-- Row 2 -->
+        <div class="seat">2A</div>
+        <div class="seat">2B</div>
+        <div class="seat occupied">2C</div>
+        <div></div>
+        <div class="seat">2D</div>
+        <div class="seat">2F</div>
+
+        <!-- Row 3 -->
+        <div class="seat">3A</div>
+        <div class="seat">3B</div>
+        <div class="seat">3C</div>
+        <div></div>
+        <div class="seat occupied">3D</div>
+        <div class="seat">3F</div>
+    </div>
+
+    <div class="info">
+        Selected Seats: <span id="count">0</span>
+    </div>
+</div>
+
+<script>
+const seats = document.querySelectorAll('.seat:not(.occupied)');
+const count = document.getElementById('count');
+
+seats.forEach(seat => {
+    seat.addEventListener('click', () => {
+        seat.classList.toggle('selected');
+        updateCount();
+    });
+});
+
+function updateCount() {
+    const selectedSeats = document.querySelectorAll('.seat.selected');
+    count.textContent = selectedSeats.length;
+}
+</script>
+
+</body>
+</html>
+
+</label>
+
+<button onclick="nextStep(5)">Proceed</button>
+<button class="secondary" onclick="prevStep(3)">Back</button>
+</div>
+
+<!-- SEAT SELECTION -->
+<div class="step" id="stepSeat">
+<h2>Select Seat</h2>
+<div class="seat-map" id="seatMap"></div>
+<button onclick="confirmSeat()">Confirm Seat</button>
+<button class="secondary" onclick="backToAddons()">Back</button>
+</div>
+
+    <!-- STEP 5: PAYMENT -->
+    <div class="step" id="step5">
+        <h2>Payment</h2>
+
+        <div class="summary">
+            <p><strong>Flight:</strong> <span id="summaryFlight"></span></p>
+            <p><strong>Total:</strong> ₱<span id="summaryTotal"></span></p>
+        </div>
+
+        <label for="paymentMethod">Select Payment Method</label>
+        <select id="paymentMethod" onchange="onPaymentMethodChange()">
+            <option value="">-- Select Payment Method --</option>
+            <option value="card">Credit/Debit Card</option>
+            <option value="ewallet">E-Wallet</option>
+            <option value="other">Other</option>
+        </select>
+
+        <div id="cardDetails">
+            <label>Card Number</label>
+            <input type="text" id="cardNumber" placeholder="1234 5678 9012 3456" />
+
+            <label>Name on Card</label>
+            <input type="text" id="cardName" placeholder="Name as on card" />
+
+            <label>Expiry Date</label>
+            <input type="month" id="cardExpiry" />
+        </div>
+
+        <div id="ewalletDetails">
+            <label>E-Wallet Provider</label>
+            <select id="ewalletProvider">
+                <option value="">-- Select E-Wallet --</option>
+                <option value="gcash">GCash</option>
+                <option value="paymaya">PayMaya</option>
+                <option value="grabpay">GrabPay</option>
+            </select>
+
+            <label>E-Wallet Account/Phone Number</label>
+            <input type="text" id="ewalletAccount" placeholder="Enter your e-wallet account or phone number" />
+        </div>
+
+        <div id="otherDetails">
+            <label>Other Payment Methods</label>
+            <select id="otherMethod">
+                <option value="">-- Select Method --</option>
+                <option value="banktransfer">Bank Transfer</option>
+                <option value="cod">Cash on Delivery</option>
+                <option value="check">Cheque</option>
+            </select>
+        </div>
+
+        <button onclick="payNow()">Pay Now</button>
+        <button class="secondary" onclick="prevStep(4)">Back</button>
+    </div>
+
+    <!-- STEP 6: CONFIRMATION -->
+    <div class="step" id="step6">
+        <h2>Booking Confirmed 🎉</h2>
+        <p>Your flight has been successfully booked.</p>
+        <p><strong>Booking Reference:</strong> AV-2026-00123</p>
+
+        <button onclick="location.reload()">Book Another Flight</button>
+    </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Passengers</h3>
+            <span class="close" onclick="closeModal()">✕</span>
+        </div>
+
+        <div class="row">
+            <div>
+                <strong>Adult</strong><br />
+                <small>12+ Years</small>
+            </div>
+            <div class="counter">
+                <button onclick="change('adult', -1)">−</button>
+                <div class="count" id="adult">1</div>
+                <button onclick="change('adult', 1)">+</button>
+            </div>
+        </div>
+
+        <div class="row">
+            <div>
+                <strong>Child</strong><br />
+                <small>2+ Years</small>
+            </div>
+            <div class="counter">
+                <button onclick="change('child', -1)">−</button>
+                <div class="count" id="child">0</div>
+                <button onclick="change('child', 1)">+</button>
+            </div>
+        </div>
+
+        <div class="row">
+            <div>
+                <strong>Infant</strong><br />
+                <small>Under 2 Years</small>
+            </div>
+            <div class="counter">
+                <button onclick="change('infant', -1)">−</button>
+                <div class="count" id="infant">0</div>
+                <button onclick="change('infant', 1)">+</button>
+            </div>
+        </div>
+
+        <label style="margin-top:15px;">Cabin Class</label>
+        <select id="cabin">
+            <option>Economy</option>
+            <option>Premium Economy</option>
+            <option>Business</option>
+        </select>
+
+        <button class="done" onclick="apply()">Done</button>
+    </div>
+</div>
+
+<script>
+const fareMatrix = {
+    "Caticlan (MPH)": { Basic: 2299, Standard: 3599, Flex: 5399 },
+    "Puerto Princesa Palawan (PPS)": { Basic: 2499, Standard: 3899, Flex: 5699 },
+    "Cebu (CEB)": { Basic: 1999, Standard: 3199, Flex: 4999 },
+    "Narita, Japan (NRT)": { Basic: 6999, Standard: 9499, Flex: 13999 },
+    "Bangkok, Thailand (DMK)": { Basic: 5999, Standard: 8299, Flex: 12499 },
+    "Seoul, South Korea (ICN)": { Basic: 7499, Standard: 10299, Flex: 14999 }
+};
+const flightSchedules = {
+    "Caticlan (MPH)": [
+        { flight: "AV201", time: "08:00 – 09:30" },
+        { flight: "AV202", time: "14:00 – 15:30" }
+    ],
+    "Puerto Princesa Palawan (PPS)": [
+        { flight: "AV301", time: "07:00 – 08:45" },
+        { flight: "AV302", time: "13:00 – 14:45" }
+    ],
+    "Cebu (CEB)": [
+        { flight: "AV101", time: "08:00 – 09:30" },
+        { flight: "AV205", time: "14:00 – 15:30" }
+    ],
+    "Narita, Japan (NRT)": [
+        { flight: "AV401", time: "10:00 – 18:00" },
+        { flight: "AV402", time: "20:00 – 04:00" }
+    ],
+    "Bangkok, Thailand (DMK)": [
+        { flight: "AV501", time: "09:30 – 13:00" },
+        { flight: "AV502", time: "15:00 – 18:30" }
+    ],
+    "Seoul, South Korea (ICN)": [
+        { flight: "AV601", time: "11:00 – 16:00" },
+        { flight: "AV602", time: "21:00 – 02:00" }
+    ]
+};
+const cabinMultipliers = {
+    "Economy": 1,
+    "Premium Economy": 1.3,
+    "Business": 1.7
+};
+let currentStep = 1;
+let totalPrice = 0;
+let selectedFlight = "";
+let selectedFareType = "Standard";
+
+function nextStep(step) {
+    document.getElementById("step" + currentStep).classList.remove("active");
+    document.getElementById("step" + step).classList.add("active");
+    currentStep = step;
+
+    if (step === 2) loadFlights();
+    if (step === 5) {
+        document.getElementById("summaryFlight").innerText = selectedFlight;
+        document.getElementById("summaryTotal").innerText = totalPrice.toFixed(2);
+    }
+}
+function prevStep(step) {
+    document.getElementById("step" + currentStep).classList.remove("active");
+    document.getElementById("step" + step).classList.add("active");
+    currentStep = step;
+}
+function resetSelection() {
+    selectedFlight = "";
+    totalPrice = 0;
+    document.getElementById("flightOptions").innerHTML = "";
+    clearAddOns();
+}
+function clearAddOns() {
+    ["addon-baggage", "addon-meal", "addon-seat"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.checked = false;
+    });
+}
+function loadFlights() {
+    const destination = document.getElementById("to").value;
+    const cabin = document.getElementById("cabin") ? document.getElementById("cabin").value : "Economy";
+    const multiplier = cabinMultipliers[cabin] || 1;
+    const flights = flightSchedules[destination] || [];
+    let container = document.getElementById("flightOptions");
+    container.innerHTML = "";
+
+    const baseFare = fareMatrix[destination]?.[selectedFareType] || 0;
+    flights.forEach(flight => {
+        const price = baseFare * multiplier;
+        const div = document.createElement("div");
+        div.className = "flight-card";
+        div.onclick = function() {
+            selectFlight(flight.flight + " (" + destination + ")", price);
+        };
+        div.innerHTML = `<strong>${flight.flight}</strong><br>${document.getElementById("from").value} → ${destination}<br>${flight.time}<br>₱${price.toFixed(0)}`;
+        container.appendChild(div);
+    });
+}
+function selectFlight(flight, basePrice) {
+    selectedFlight = flight;
+    const adults = parseInt(document.getElementById("adult")?.innerText) || 1;
+    const children = parseInt(document.getElementById("child")?.innerText) || 0;
+    const infants = parseInt(document.getElementById("infant")?.innerText) || 0;
+    const totalPassengersFare = adults + children * 0.75 + infants * 0.20;
+    totalPrice = basePrice * totalPassengersFare;
+    nextStep(3);
+}
+function addOn(checkbox, price) {
+    if(checkbox.checked){
+        totalPrice += price;
+    } else {
+        totalPrice -= price;
+    }
+}
+function openModal() {
+    document.getElementById("modal").style.display = "flex";
+}
+function closeModal() {
+    document.getElementById("modal").style.display = "none";
+}
+function change(type, value) {
+    const el = document.getElementById(type);
+    let count = parseInt(el.innerText);
+
+    if (type === "adult" && count + value < 1) return;
+    if (count + value < 0) return;
+
+    el.innerText = count + value;
+}
+function apply() {
+    const adults = parseInt(document.getElementById("adult").innerText);
+    const children = parseInt(document.getElementById("child").innerText);
+    const infants = parseInt(document.getElementById("infant").innerText);
+    const cabin = document.getElementById("cabin").value;
+
+    const totalPassengers = adults + children + infants;
+
+    if (totalPassengers < 1) {
+        document.getElementById("errorMsg").innerText = "Please select at least one passenger";
+        return;
+    }
+
+    document.getElementById("errorMsg").innerText = "";
+    document.getElementById("CabinText").innerText = `${totalPassengers} pax, ${cabin}`;
+
+    if (selectedFlight) {
+        const destination = document.getElementById("to").value;
+        const baseFare = fareMatrix[destination]?.[selectedFareType] || 0;
+        const multiplier = cabinMultipliers[cabin] || 1;
+        const passengerFare = adults + children * 0.75 + infants * 0.20;
+        const flightPrice = baseFare * multiplier;
+        totalPrice = flightPrice * passengerFare;
+        if(document.getElementById("addon-baggage")?.checked) totalPrice += 1299;
+        if(document.getElementById("addon-meal")?.checked) totalPrice += 300;
+        if(document.getElementById("addon-seat")?.checked) totalPrice += 200;
+    }
+    closeModal();
+}
+
+function onPaymentMethodChange() {
+    const method = document.getElementById("paymentMethod").value;
+    document.getElementById("cardDetails").style.display = "none";
+    document.getElementById("ewalletDetails").style.display = "none";
+    document.getElementById("otherDetails").style.display = "none";
+
+    if (method === "card") {
+        document.getElementById("cardDetails").style.display = "block";
+    } else if (method === "ewallet") {
+        document.getElementById("ewalletDetails").style.display = "block";
+    } else if (method === "other") {
+        document.getElementById("otherDetails").style.display = "block";
+    }
+}
+
+function payNow() {
+    const method = document.getElementById("paymentMethod").value;
+    if (!method) {
+        alert("Please select a payment method.");
+        return;
+    }
+
+    let valid = true;
+    if(method === "card") {
+        const cardNum = document.getElementById("cardNumber").value.trim();
+        const cardName = document.getElementById("cardName").value.trim();
+        const expiry = document.getElementById("cardExpiry").value;
+        if (!cardNum || !cardName || !expiry) {
+            alert("Please fill all card details.");
+            valid = false;
+        }
+    } else if(method === "ewallet") {
+        const ewallet = document.getElementById("ewalletProvider").value;
+        const account = document.getElementById("ewalletAccount").value.trim();
+        if (!ewallet || !account) {
+            alert("Please fill all e-wallet details.");
+            valid = false;
+        }
+    } else if(method === "other") {
+        const otherPay = document.getElementById("otherMethod").value;
+        if (!otherPay) {
+            alert("Please select a payment method.");
+            valid = false;
+        }
+    }
+
+    if(valid) {
+        nextStep(6);
+    }
+}
+</script>
+</body>
+</html>
